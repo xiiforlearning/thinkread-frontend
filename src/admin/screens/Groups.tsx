@@ -232,6 +232,10 @@ function GroupRow({
 }) {
   const t = useT(groupsDict);
   const rate = g.week ? (g.week.reading + g.week.listening) / 2 : 0;
+  // v3 §5: mid-week the share is "on track by the closed windows"; before the first window
+  // closes there is nothing to measure yet — a dash, not 0% or 100%.
+  const closed = g.week?.windowsClosed;
+  const nothingYet = closed === 0;
   const teachers =
     g.teachers.map((x) => x.name ?? `id ${x.telegramUserId}`).join(' · ') || t('noTeacher');
   return (
@@ -282,16 +286,22 @@ function GroupRow({
         <span
           style={{ display: 'flex', alignItems: 'center', gap: 8 }}
           title={
-            g.week
-              ? t('weekTitle', { reading: pct(g.week.reading), listening: pct(g.week.listening) })
-              : undefined
+            !g.week
+              ? undefined
+              : nothingYet
+                ? t('noWindowsYet')
+                : `${t('weekTitle', { reading: pct(g.week.reading), listening: pct(g.week.listening) })}${
+                    closed !== undefined && g.week.windows !== undefined && closed < g.week.windows
+                      ? ` · ${t('onTrack', { closed, total: g.week.windows })}`
+                      : ''
+                  }`
           }
         >
           <span className="ad-bar">
-            <span style={{ width: pct(rate) }} />
+            <span style={{ width: nothingYet ? '0%' : pct(rate) }} />
           </span>
           <span className="ad-num" style={{ fontSize: 13, width: 36 }}>
-            {pct(rate)}
+            {nothingYet ? '—' : pct(rate)}
           </span>
         </span>
         {owner ? (

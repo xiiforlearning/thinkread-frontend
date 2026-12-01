@@ -37,6 +37,11 @@ export const settingsDict = defineDict({
     reportsTime: 'Отчёты, вечером',
     tiredDays: '«Устал» действует, дней',
     spotCheckProbability: 'Точечные проверки, доля отчётов',
+    blockPaste: 'Вставка в поле отчёта',
+    blockPasteOff: 'разрешена, только учитывается',
+    blockPasteOn: 'запрещена',
+    blockPasteNote:
+      'Трекер ввода работает всегда: в отчёте видно, сколько текста набрано и сколько вставлено. Запрет касается вставки, буфера клавиатуры и диктовки.',
     dailyTokenLimit: 'Лимит AI на студента в день, токенов',
     remindersNote:
       'Напоминания не приходят, если норма уже выполнена, и не дублируются в один день.',
@@ -131,6 +136,11 @@ export const settingsDict = defineDict({
     reportsTime: 'Reports, evening',
     tiredDays: '“Tired” lasts, days',
     spotCheckProbability: 'Spot checks, share of reports',
+    blockPaste: 'Pasting into the report field',
+    blockPasteOff: 'allowed, only recorded',
+    blockPasteOn: 'not allowed',
+    blockPasteNote:
+      'The typing tracker always runs: a report shows how much of the text was typed and how much inserted. The ban covers pasting, the keyboard clipboard and dictation.',
     dailyTokenLimit: 'AI limit per student per day, tokens',
     remindersNote: 'Reminders are not sent when the norm is already met, and never twice a day.',
     healthThresholds: 'Health thresholds',

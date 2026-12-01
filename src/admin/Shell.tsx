@@ -24,7 +24,8 @@ export function Shell({ pane, children }: { pane?: ReactNode; children: ReactNod
         api.students.list({}),
         api.flags.list({ status: 'NEW' }),
       ]);
-      return { students: students.length, flags: flags.length };
+      // Cards beyond the weekly limit are folded in the inbox and are not waiting for anyone.
+      return { students: students.length, flags: flags.filter((f) => !f.overLimit).length };
     },
     staleTime: 60_000,
   });
@@ -71,6 +72,9 @@ export function Shell({ pane, children }: { pane?: ReactNode; children: ReactNod
           alert={(counts.data?.flags ?? 0) > 0}
         >
           {t('navFlags')}
+        </NavItem>
+        <NavItem icon="list" to="/no-report" active={is('/no-report')}>
+          {t('navNoReport')}
         </NavItem>
         <NavItem icon="chat" to="/groups" active={is('/groups')}>
           {t('navGroups')}

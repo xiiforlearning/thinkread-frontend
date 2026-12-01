@@ -2,6 +2,8 @@ import { defineDict } from '../t';
 
 export const overviewDict = defineDict({
   ru: {
+    onTrack: 'идут по графику · закрыто {closed} из {total} окон',
+    noWindowsYet: 'первое окно недели ещё не закрылось',
     title: 'Обзор недели',
     updated: '{week} · обновлено сегодня в {time}',
     period: 'Период',
@@ -73,6 +75,8 @@ export const overviewDict = defineDict({
     chartListening: 'Аудирование, {week}: {pct}',
   },
   en: {
+    onTrack: 'on track · {closed} of {total} windows closed',
+    noWindowsYet: 'the first window of the week is still open',
     title: 'Week overview',
     updated: '{week} · updated today at {time}',
     period: 'Period',

@@ -17,9 +17,13 @@ import {
 } from '../format';
 import { Empty, ErrorBox, errorText, Loading, Shell } from '../Shell';
 import { useAdminApi } from '../session';
+import { PossibleAiCard } from './PossibleAiCard';
 
 type StatusFilter = 'NEW' | 'ALL';
 type KindFilter = 'ALL' | FlagKind;
+/** ТЗ v3 §3.3: the weekly limit of Possible AI cards (the server folds the rest). */
+const WEEKLY_LIMIT = 8;
+/** The kinds switched off by ТЗ v3 §2 — reachable under "Switched-off kinds". */
 const KIND_CHIPS: KindFilter[] = [
   'ALL',
   'GENERIC_RETELLING',
@@ -46,16 +50,26 @@ export function FlagsScreen() {
   const { id } = useParams();
   const [status, setStatus] = useState<StatusFilter>('NEW');
   const [kind, setKind] = useState<KindFilter>('ALL');
+  /** The cards of the kinds switched off by ТЗ v3: kept, shown only on request. */
+  const [disabled, setDisabled] = useState(false);
   const list = useQuery({
-    queryKey: ['flags', { status, kind }],
+    queryKey: ['flags', { status, kind, disabled }],
     queryFn: () =>
       api.flags.list({
         status: status === 'NEW' ? 'NEW' : undefined,
-        kind: kind === 'ALL' ? undefined : kind,
+        kind: disabled && kind !== 'ALL' ? kind : undefined,
+        kinds: disabled ? 'disabled' : 'active',
       }),
   });
-  const rows = list.data ?? [];
-  const firstId = rows[0]?.id;
+  // The strongest first (three groups above two); decided cards keep the date order below.
+  const all = [...(list.data ?? [])].sort((a, b) => {
+    const open = Number(b.status === 'NEW') - Number(a.status === 'NEW');
+    if (open !== 0) return open;
+    return a.status === 'NEW' ? (b.weight ?? 0) - (a.weight ?? 0) : 0;
+  });
+  const rows = all.filter((f) => !f.overLimit);
+  const folded = all.filter((f) => f.overLimit);
+  const firstId = rows[0]?.id ?? folded[0]?.id;
   useEffect(() => {
     if (!id && firstId) navigate(`/flags/${firstId}`, { replace: true });
   }, [id, firstId, navigate]);
@@ -74,52 +88,85 @@ export function FlagsScreen() {
           <Chip selected={status === 'ALL'} onClick={() => setStatus('ALL')}>
             {t('chipAll')}
           </Chip>
+          <Chip
+            selected={disabled}
+            onClick={() => {
+              setDisabled(!disabled);
+              setKind('ALL');
+            }}
+          >
+            {t('chipDisabled')}
+          </Chip>
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {KIND_CHIPS.map((k) => (
-            <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>
-              {k === 'ALL' ? t('allKinds') : flagShort(k)}
-            </Chip>
-          ))}
-        </div>
+        {disabled ? (
+          <>
+            <span className="ad-sub">{t('disabledNote')}</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {KIND_CHIPS.map((k) => (
+                <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>
+                  {k === 'ALL' ? t('allKinds') : flagShort(k)}
+                </Chip>
+              ))}
+            </div>
+          </>
+        ) : null}
       </div>
       <div className="ad-pane-list">
         {list.isLoading ? <Loading /> : null}
         {list.error ? <ErrorBox error={list.error} retry={() => list.refetch()} /> : null}
-        {list.data && rows.length === 0 ? <Empty>{t('empty')}</Empty> : null}
+        {list.data && all.length === 0 ? <Empty>{t('empty')}</Empty> : null}
         {rows.map((f) => (
-          <Cell
-            key={f.id}
-            to={`/flags/${f.id}`}
-            current={f.id === id}
-            avatar={f.student?.name ?? '?'}
-            avatarTone={
-              f.student && 'health' in f.student
-                ? HEALTH_TONE[(f.student as { health: 'good' | 'warn' | 'bad' }).health]
-                : 'neutral'
-            }
-            title={f.student?.name ?? t('student')}
-            subtitle={
-              f.reason
-                ? f.reason.length > 70
-                  ? `${f.reason.slice(0, 70)}…`
-                  : f.reason
-                : flagTitle(f.kind)
-            }
-            badge={
-              kindsOf(f).length > 1
-                ? `${flagShort(f.kind)} +${kindsOf(f).length - 1}`
-                : flagShort(f.kind)
-            }
-            badgeTone="code"
-            className={f.status === 'NEW' ? undefined : 'ad-dim'}
-          />
+          <FlagCell key={f.id} flag={f} current={f.id === id} />
         ))}
+        {folded.length > 0 ? (
+          <details className="ad-ai-more" style={{ padding: '8px 12px' }}>
+            <summary>{t('overLimit', { n: folded.length })}</summary>
+            <span className="ad-sub">{t('overLimitNote', { limit: WEEKLY_LIMIT })}</span>
+            {folded.map((f) => (
+              <FlagCell key={f.id} flag={f} current={f.id === id} />
+            ))}
+          </details>
+        ) : null}
       </div>
     </section>
   );
 
   return <Shell pane={pane}>{id ? <FlagDetail id={id} /> : <Empty>{t('pickFlag')}</Empty>}</Shell>;
+}
+
+/** One row of the inbox; a Possible AI card shows how many groups fired instead of the kind. */
+function FlagCell({ flag: f, current }: { flag: FlagView; current: boolean }) {
+  const t = useT(flagsDict);
+  const ai = f.kind === 'POSSIBLE_AI' ? f.details?.possibleAi : undefined;
+  return (
+    <Cell
+      to={`/flags/${f.id}`}
+      current={current}
+      avatar={f.student?.name ?? '?'}
+      avatarTone={
+        f.student && 'health' in f.student
+          ? HEALTH_TONE[(f.student as { health: 'good' | 'warn' | 'bad' }).health]
+          : 'neutral'
+      }
+      title={f.student?.name ?? t('student')}
+      subtitle={
+        f.reason
+          ? f.reason.length > 70
+            ? `${f.reason.slice(0, 70)}…`
+            : f.reason
+          : flagTitle(f.kind)
+      }
+      badge={
+        ai
+          ? t('score', { n: ai.groups.length })
+          : kindsOf(f).length > 1
+            ? `${flagShort(f.kind)} +${kindsOf(f).length - 1}`
+            : flagShort(f.kind)
+      }
+      badgeTone={ai && ai.groups.length >= 3 ? 'bad' : 'code'}
+      className={f.status === 'NEW' ? undefined : 'ad-dim'}
+    />
+  );
 }
 
 /** Why the card: every signal with its reason, the verified quotes and the numbers behind it. */
@@ -236,7 +283,7 @@ function FlagDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['flag', id], queryFn: () => api.flags.one(id) });
   const review = useMutation({
-    mutationFn: (status: 'REVIEWED' | 'DISMISSED') => api.flags.review(id, status),
+    mutationFn: (status: 'CONFIRMED' | 'DISMISSED') => api.flags.review(id, status),
     onSuccess: (flag: FlagView) => {
       const cur = q.data;
       if (cur)
@@ -250,10 +297,21 @@ function FlagDetail({ id }: { id: string }) {
   if (q.error) return <ErrorBox error={q.error} retry={() => q.refetch()} />;
   const f = q.data;
   if (!f) return null;
+  if (f.kind === 'POSSIBLE_AI' && f.details?.possibleAi) {
+    return (
+      <PossibleAiCard
+        flag={f}
+        busy={review.isPending}
+        pending={review.isPending ? (review.variables ?? null) : null}
+        error={review.error ? <Callout tone="bad">{errorText(review.error)}</Callout> : null}
+        onReview={(status) => review.mutate(status)}
+      />
+    );
+  }
   const open = f.status === 'NEW';
   const when = fmtDay(f.createdAt, { weekday: true });
   const stateTone = (s: FlagStatus): 'bad' | 'good' | 'neutral' =>
-    s === 'NEW' ? 'bad' : s === 'REVIEWED' ? 'good' : 'neutral';
+    s === 'NEW' || s === 'CONFIRMED' ? 'bad' : s === 'REVIEWED' ? 'good' : 'neutral';
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -291,10 +349,10 @@ function FlagDetail({ id }: { id: string }) {
               size="md"
               icon="check"
               disabled={review.isPending}
-              loading={review.isPending && review.variables === 'REVIEWED'}
-              onClick={() => review.mutate('REVIEWED')}
+              loading={review.isPending && review.variables === 'CONFIRMED'}
+              onClick={() => review.mutate('CONFIRMED')}
             >
-              {t('reviewed')}
+              {t('confirmed')}
             </Button>
             <Button
               variant="secondary"

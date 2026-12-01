@@ -10,6 +10,7 @@ import {
   Cell,
   HealthDot,
   ListGroup,
+  Select,
   TextField,
 } from '../../ui/components';
 import { money, monthLabel, num, tokensShort } from '../format';
@@ -63,7 +64,12 @@ export function SettingsScreen() {
     for (const [key, raw] of Object.entries(draft)) {
       const s = byKey.get(key);
       if (!s || raw === String(s.value)) continue;
-      out[key] = typeof s.default === 'number' ? Number(raw.replace(',', '.')) : raw.trim();
+      out[key] =
+        typeof s.default === 'boolean'
+          ? raw === 'true'
+          : typeof s.default === 'number'
+            ? Number(raw.replace(',', '.'))
+            : raw.trim();
     }
     return out;
   };
@@ -200,10 +206,23 @@ export function SettingsScreen() {
               {field('reminders.cardsTime', t('cardsTime'), { type: 'time' })}
               {field('reminders.reportsTime', t('reportsTime'), { type: 'time' })}
               {field('reminders.tiredDays', t('tiredDays'))}
-              {field('ai.spotCheckProbability', t('spotCheckProbability'), { step: '0.05' })}
               {field('ai.dailyTokenLimitPerStudent', t('dailyTokenLimit'), { step: '1000' })}
+              <Select
+                label={t('blockPaste')}
+                value={draft['input.blockPaste'] ?? 'false'}
+                disabled={!byKey.get('input.blockPaste')}
+                onChange={(e) => {
+                  setDraft((d) => ({ ...d, 'input.blockPaste': e.target.value }));
+                  setSaved(false);
+                }}
+                options={[
+                  { value: 'false', label: t('blockPasteOff') },
+                  { value: 'true', label: t('blockPasteOn') },
+                ]}
+              />
             </div>
             <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{t('remindersNote')}</span>
+            <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{t('blockPasteNote')}</span>
           </Card>
         </div>
 

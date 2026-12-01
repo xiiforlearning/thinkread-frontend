@@ -231,7 +231,7 @@ function StudentDetail({ id }: { id: string }) {
     },
   });
   const review = useMutation({
-    mutationFn: (v: { flagId: string; status: 'REVIEWED' | 'DISMISSED' }) =>
+    mutationFn: (v: { flagId: string; status: 'CONFIRMED' | 'DISMISSED' }) =>
       api.flags.review(v.flagId, v.status),
     onSuccess: (flag) => {
       const cur = qc.getQueryData<StudentCard>(['student', id]);
@@ -529,7 +529,7 @@ function FlagRow({
 }: {
   f: FlagView;
   busy: boolean;
-  onReview: (s: 'REVIEWED' | 'DISMISSED') => void;
+  onReview: (s: 'CONFIRMED' | 'DISMISSED') => void;
 }) {
   const t = useT(studentsDict);
   const open = f.status === 'NEW';
@@ -554,8 +554,8 @@ function FlagRow({
       <span style={{ fontSize: 13, lineHeight: '18px' }}>{f.reason ?? '—'}</span>
       {open ? (
         <div style={{ display: 'flex', gap: 6 }}>
-          <Button variant="dark" size="sm" loading={busy} onClick={() => onReview('REVIEWED')}>
-            {t('reviewed')}
+          <Button variant="dark" size="sm" loading={busy} onClick={() => onReview('CONFIRMED')}>
+            {t('confirmed')}
           </Button>
           <Button
             variant="secondary"

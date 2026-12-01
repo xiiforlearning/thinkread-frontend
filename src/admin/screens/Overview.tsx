@@ -121,6 +121,10 @@ function Body({ o }: { o: Overview }) {
   const raised = o.stats.flagsRaisedThisWeek;
   const ai = owner ? o.stats.aiMonth : null;
   const tiles = 5 + (ai ? 1 : 0);
+  // v3 §5: the running week is measured by its closed windows; before the first closes — a dash.
+  const win = o.windows;
+  const nothingYet = win?.closed === 0;
+  const midWeek = win !== undefined && win.closed > 0 && win.closed < win.total;
   return (
     <>
       <div className={`ad-grid ad-grid-${tiles}`}>
@@ -159,21 +163,35 @@ function Body({ o }: { o: Overview }) {
           label={t('norms')}
           value={
             <span style={{ whiteSpace: 'nowrap', fontSize: '0.78em' }}>
-              {pct(o.stats.readingRate)}
+              {nothingYet ? '—' : pct(o.stats.readingRate)}
               <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}> · </span>
-              {pct(o.stats.listeningRate)}
+              {nothingYet ? '—' : pct(o.stats.listeningRate)}
             </span>
           }
           note={
-            <>
-              {t('deltas', { r: r.pp, l: l.pp })}
-              <br />
-              {gapPp > 0
-                ? t('listeningLags', { n: gapPp })
-                : gapPp < 0
-                  ? t('listeningLeads', { n: -gapPp })
-                  : t('normsEven')}
-            </>
+            nothingYet ? (
+              t('noWindowsYet')
+            ) : midWeek && win ? (
+              <>
+                {t('onTrack', { closed: win.closed, total: win.total })}
+                <br />
+                {gapPp > 0
+                  ? t('listeningLags', { n: gapPp })
+                  : gapPp < 0
+                    ? t('listeningLeads', { n: -gapPp })
+                    : t('normsEven')}
+              </>
+            ) : (
+              <>
+                {t('deltas', { r: r.pp, l: l.pp })}
+                <br />
+                {gapPp > 0
+                  ? t('listeningLags', { n: gapPp })
+                  : gapPp < 0
+                    ? t('listeningLeads', { n: -gapPp })
+                    : t('normsEven')}
+              </>
+            )
           }
           noteTone={gapPp >= 15 ? 'bad' : undefined}
         />

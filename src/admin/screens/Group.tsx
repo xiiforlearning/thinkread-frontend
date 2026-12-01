@@ -61,6 +61,16 @@ export function GroupScreen() {
     g.teachers.map((x) => x.name ?? `id ${x.telegramUserId}`).join(' · ') || t('noTeacher');
   const r = delta(s.week.reading - s.lastWeek.reading);
   const l = delta(s.week.listening - s.lastWeek.listening);
+  // v3 §5: the running week is measured by its closed windows; before the first closes — a dash.
+  const closed = g.week?.windowsClosed;
+  const total = g.week?.windows;
+  const nothingYet = closed === 0;
+  const midWeek = closed !== undefined && total !== undefined && closed > 0 && closed < total;
+  const trackNote = nothingYet
+    ? t('noWindowsYet')
+    : midWeek
+      ? t('onTrack', { closed, total })
+      : null;
   return (
     <Shell>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -123,15 +133,15 @@ export function GroupScreen() {
         />
         <StatTile
           label={t('tileReading')}
-          value={pct(s.week.reading)}
-          note={r.text}
-          noteTone={r.tone}
+          value={nothingYet ? '—' : pct(s.week.reading)}
+          note={trackNote ?? r.text}
+          noteTone={trackNote ? undefined : r.tone}
         />
         <StatTile
           label={t('tileListening')}
-          value={pct(s.week.listening)}
-          note={l.text}
-          noteTone={l.tone}
+          value={nothingYet ? '—' : pct(s.week.listening)}
+          note={trackNote ?? l.text}
+          noteTone={trackNote ? undefined : l.tone}
         />
         <StatTile label={t('tileReports')} value={num(s.reportsThisWeek)} note={t('thisWeek')} />
         <StatTile

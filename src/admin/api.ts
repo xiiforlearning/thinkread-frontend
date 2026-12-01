@@ -19,6 +19,7 @@ import { tr } from '../i18n/t';
 export type Health = 'good' | 'warn' | 'bad';
 export type StudentStatus = 'PENDING_NAME' | 'ACTIVE' | 'ARCHIVED';
 export type FlagKind =
+  | 'POSSIBLE_AI'
   | 'STYLE_MISMATCH'
   | 'TOO_POLISHED'
   | 'PCT_JUMP'
@@ -28,7 +29,8 @@ export type FlagKind =
   | 'SPOT_CHECK_FAILED'
   | 'NORM_MISSED_WEEK'
   | 'NO_NEW_WORDS';
-export type FlagStatus = 'NEW' | 'REVIEWED' | 'DISMISSED';
+/** REVIEWED is the legacy "seen" of the old cards; a decision now is CONFIRMED or DISMISSED. */
+export type FlagStatus = 'NEW' | 'REVIEWED' | 'CONFIRMED' | 'DISMISSED';
 export type WordListScope = 'GROUP' | 'LEVEL' | 'ALL';
 export type WordListStatus = 'ACTIVE' | 'CLOSED';
 export type StaffRole = 'OWNER' | 'TEACHER';
@@ -95,6 +97,8 @@ export interface ReportFull extends AdminReport {
   /** The fields the AI parsed, as stored. */
   parsed: Record<string, unknown> | null;
   aiMetrics: ReportMetrics | null;
+  /** How the text was typed in the Mini App; null for reports without the counters. */
+  input?: InputView | null;
   /** The words this report put into the dictionary. */
   words: Word[];
   flags: Array<{ id: string; status: FlagStatus; kinds: FlagKind[] }>;
@@ -113,6 +117,43 @@ export interface ReportMetrics {
   advanced: number;
 }
 
+/** The Mini App's typing counters of a report and what they mean (mirrors `inputView`). */
+export interface InputView {
+  typingMs: number;
+  typedChars: number;
+  pastedChars: number;
+  pastes: number;
+  chunkChars: number;
+  maxChunk: number;
+  deletions: number;
+  sessions: number;
+  blocked: number;
+  /** Share of the text that was not typed key by key, 0..1. */
+  insertedShare: number;
+  charsPerMinute: number | null;
+  tooFast: boolean;
+}
+
+export type StyleMarkerId =
+  'TENSE' | 'BOOKISH' | 'NO_COLLOQUIAL' | 'PUNCT' | 'STRUCTURE' | 'LONG_SENTENCES';
+
+/** ТЗ v3 §3.6: everything the Possible AI card shows; counted by code on the server. */
+export interface PossibleAiDetails {
+  groups: Array<'A' | 'B' | 'C'>;
+  weight: number;
+  basis: 'profile' | 'level';
+  profileReports: number;
+  errors: { now: number; usual: number; typicalGone: string[] };
+  aboveLevel: string[];
+  style: Array<{ id: StyleMarkerId; evidence: string[] }>;
+  fragment: {
+    text: string;
+    marks: Array<{ start: number; end: number; kind: 'level' | 'style' }>;
+  } | null;
+  ask: string[];
+  errorQuotes: string[];
+}
+
 /** What the card carries besides the reasons: numbers and the quotes behind them. */
 export interface FlagDetails {
   reasons?: Partial<Record<FlagKind, string>>;
@@ -121,6 +162,7 @@ export interface FlagDetails {
   baseline?: { reports: number; errorsPer100: number; advanced: number };
   errors?: string[];
   advancedQuotes?: string[];
+  possibleAi?: PossibleAiDetails;
   /** SPOT_CHECK_FAILED (F7): the question, the student's answer and the fragment the grader relied on. */
   spotCheck?: {
     question: string;
@@ -137,6 +179,12 @@ export interface FlagView {
   kinds: FlagKind[];
   reasons: Partial<Record<FlagKind, string>>;
   details: FlagDetails;
+  /** Possible AI: the strength of the card; the list is sorted by it. */
+  weight?: number | null;
+  /** Possible AI: beyond the weekly limit of cards — shown folded. */
+  overLimit?: boolean;
+  /** The typing counters of the flagged report. */
+  input?: InputView | null;
   status: FlagStatus;
   reason: string | null;
   createdAt: string;
@@ -167,6 +215,8 @@ export interface RecheckResult extends StudentCard {
 export interface Overview {
   weekStart: string;
   generatedAt: string;
+  /** Windows of the shown week that are over: the norm rates are "on track by these". */
+  windows?: { closed: number; total: number };
   stats: {
     activeStudents: number;
     /** Imported students who have not opened the Mini App and entered their name yet. */
@@ -231,8 +281,40 @@ export interface GroupView {
   members: number;
   teachers: Array<{ telegramUserId: number; name: string | null }>;
   teachersRefreshedAt: string | null;
-  week: { reading: number; listening: number; students: number } | null;
+  week: {
+    reading: number;
+    listening: number;
+    students: number;
+    /** Windows of the running week that are over: the rates are "on track by these". */
+    windowsClosed?: number;
+    windows?: number;
+  } | null;
   createdAt: string;
+}
+
+/** ТЗ v3 §4: the No report table of one week. */
+export interface NoReportTable {
+  weekStart: string;
+  /** Last week is final; the running week changes as windows close. */
+  final: boolean;
+  windows: { closed: number; total: number };
+  norm: { reading: number; listening: number };
+  students: number;
+  today: string;
+  rows: NoReportRow[];
+}
+
+export interface PresentationMarks {
+  assigned: { id: string; assignedOn: string | null } | null;
+  lastDone: { id: string; doneOn: string } | null;
+  doneCount: number;
+}
+
+export interface NoReportRow {
+  student: StudentRef;
+  reading: number;
+  listening: number;
+  presentation: PresentationMarks;
 }
 
 /** D12: one group's page. */
@@ -420,9 +502,26 @@ export interface AdminApi {
     recheck(id: string): Promise<RecheckResult>;
   };
   flags: {
-    list(query: { status?: FlagStatus; kind?: FlagKind; studentId?: string }): Promise<FlagView[]>;
+    list(query: {
+      status?: FlagStatus;
+      kind?: FlagKind;
+      studentId?: string;
+      /** `active` (default) = the kinds in use, `disabled` = the switched-off ones. */
+      kinds?: 'active' | 'disabled' | 'all';
+    }): Promise<FlagView[]>;
     one(id: string): Promise<FlagDetail>;
-    review(id: string, status: 'REVIEWED' | 'DISMISSED'): Promise<FlagView>;
+    review(id: string, status: 'CONFIRMED' | 'DISMISSED'): Promise<FlagView>;
+  };
+  /** ТЗ v3 §4: who did not meet the weekly norm, and the presentations for it. */
+  noReport: {
+    table(week: 'this' | 'last'): Promise<NoReportTable>;
+    mark(
+      studentId: string,
+      action: 'assign' | 'done',
+      date?: string,
+      weekStart?: string,
+    ): Promise<PresentationMarks>;
+    unmark(presentationId: string): Promise<{ id: string; removed: boolean }>;
   };
   groups: {
     list(): Promise<GroupView[]>;
@@ -578,6 +677,13 @@ export class HttpAdminApi implements AdminApi {
     list: (query) => this.call('GET', '/admin/flags', undefined, { ...query }),
     one: (id) => this.call('GET', `/admin/flags/${id}`),
     review: (id, status) => this.call('POST', `/admin/flags/${id}/review`, { status }),
+  };
+
+  noReport: AdminApi['noReport'] = {
+    table: (week) => this.call('GET', '/admin/no-report', undefined, { week }),
+    mark: (studentId, action, date, weekStart) =>
+      this.call('POST', `/admin/students/${studentId}/presentations`, { action, date, weekStart }),
+    unmark: (id) => this.call('DELETE', `/admin/presentations/${id}`),
   };
 
   groups: AdminApi['groups'] = {

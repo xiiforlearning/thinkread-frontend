@@ -17,8 +17,11 @@ import type {
   GroupDetail,
   GroupView,
   Health,
+  InputView,
   MembershipCheck,
+  NoReportTable,
   Overview,
+  PresentationMarks,
   ReminderRun,
   ReportFull,
   SettingView,
@@ -710,8 +713,152 @@ interface F {
   /** Further signals on the same report and what the card carries (one card per report). */
   more?: Array<{ kind: FlagKind; reason: string }>;
   details?: FlagDetails;
+  /** Possible AI: the strength, the weekly-limit fold and the typing counters. */
+  weight?: number;
+  overLimit?: boolean;
+  input?: InputView;
 }
+/** ТЗ v3 §2: the kinds in use; the rest are kept under "Switched-off kinds". */
+const ACTIVE_KINDS: FlagKind[] = ['POSSIBLE_AI'];
+const isActive = (f: F): boolean => ACTIVE_KINDS.includes(f.kind);
+
+const AI_FRAGMENT =
+  'In the first chapters, the author introduces Jonas, a boy who lives in a seemingly perfect community. However, the story gradually reveals that this perfection comes at a high price — people have lost the ability to choose.';
+function marks(
+  text: string,
+  level: string[],
+  style: string[],
+): Array<{ start: number; end: number; kind: 'level' | 'style' }> {
+  const out: Array<{ start: number; end: number; kind: 'level' | 'style' }> = [];
+  for (const [list, kind] of [
+    [level, 'level'],
+    [style, 'style'],
+  ] as const) {
+    for (const w of list) {
+      const i = text.indexOf(w);
+      if (i >= 0) out.push({ start: i, end: i + w.length, kind });
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
 const FLAGS: F[] = [
+  {
+    id: uid(),
+    kind: 'POSSIBLE_AI',
+    status: 'NEW',
+    student: byName('Жасур Назаров'),
+    reportIndex: 0,
+    daysAgo: 1,
+    reason:
+      'Текст заметно чище, чем он пишет обычно: ошибок почти нет, много слов выше его уровня, исчезла разговорность.',
+    weight: 34.2,
+    input: {
+      typingMs: 42_000,
+      typedChars: 38,
+      pastedChars: 0,
+      pastes: 0,
+      chunkChars: 640,
+      maxChunk: 640,
+      deletions: 2,
+      sessions: 1,
+      blocked: 0,
+      insertedShare: 0.94,
+      charsPerMinute: 54,
+      tooFast: false,
+    },
+    details: {
+      possibleAi: {
+        groups: ['A', 'B', 'C'],
+        weight: 34.2,
+        basis: 'profile',
+        profileReports: 5,
+        errors: { now: 0.9, usual: 7.4, typicalGone: ['ARTICLE', 'TENSE'] },
+        aboveLevel: ['seemingly', 'underscores', 'ultimately', 'pivotal', 'striking'],
+        style: [
+          { id: 'NO_COLLOQUIAL', evidence: [] },
+          { id: 'LONG_SENTENCES', evidence: [] },
+          { id: 'PUNCT', evidence: ['—'] },
+        ],
+        fragment: {
+          text: AI_FRAGMENT,
+          marks: marks(AI_FRAGMENT, ['seemingly', 'reveals'], ['However,', '—']),
+        },
+        ask: ['underscores', 'pivotal'],
+        errorQuotes: ['a boy which lives'],
+      },
+      metrics: { words: 112, errorsPer100: 0.9, advanced: 5 },
+    },
+  },
+  {
+    id: uid(),
+    kind: 'POSSIBLE_AI',
+    status: 'NEW',
+    student: byName('Севара Мирзаева'),
+    reportIndex: 0,
+    daysAgo: 2,
+    reason:
+      'Ошибок намного меньше обычного, пропали её типичные ошибки во временах, в тексте появились книжные связки.',
+    weight: 22.6,
+    details: {
+      possibleAi: {
+        groups: ['A', 'B'],
+        weight: 22.6,
+        basis: 'profile',
+        profileReports: 4,
+        errors: { now: 1.8, usual: 6.9, typicalGone: ['TENSE'] },
+        aboveLevel: ['nevertheless'],
+        style: [
+          { id: 'BOOKISH', evidence: ['moreover', 'nevertheless'] },
+          { id: 'TENSE', evidence: [] },
+        ],
+        fragment: {
+          text: 'Moreover, the host explains that sleep protects memory. Nevertheless, most people ignore this advice.',
+          marks: marks(
+            'Moreover, the host explains that sleep protects memory. Nevertheless, most people ignore this advice.',
+            [],
+            ['Moreover,', 'Nevertheless,'],
+          ),
+        },
+        ask: ['nevertheless'],
+        errorQuotes: ['most people ignores', 'in the next day'],
+      },
+      metrics: { words: 96, errorsPer100: 1.8, advanced: 1 },
+    },
+  },
+  {
+    id: uid(),
+    kind: 'POSSIBLE_AI',
+    status: 'NEW',
+    student: byName('Тимур Рахимов'),
+    reportIndex: 0,
+    daysAgo: 3,
+    overLimit: true,
+    reason: 'Ошибок меньше обычного и несколько новых слов выше его уровня.',
+    weight: 21.1,
+    details: {
+      possibleAi: {
+        groups: ['A', 'C'],
+        weight: 21.1,
+        basis: 'profile',
+        profileReports: 3,
+        errors: { now: 2.4, usual: 5.6, typicalGone: [] },
+        aboveLevel: ['reluctantly', 'timid', 'exterior'],
+        style: [],
+        fragment: {
+          text: 'He reluctantly opened the door and looked at the timid boy outside.',
+          marks: marks(
+            'He reluctantly opened the door and looked at the timid boy outside.',
+            ['reluctantly', 'timid'],
+            [],
+          ),
+        },
+        ask: ['reluctantly', 'timid'],
+        errorQuotes: ['looked on the boy'],
+      },
+      metrics: { words: 84, errorsPer100: 2.4, advanced: 3 },
+    },
+  },
   {
     id: uid(),
     kind: 'PCT_JUMP',
@@ -842,6 +989,7 @@ const SETTINGS: Setting[] = [
   { key: 'health.yellowInactiveDays', def: 4 },
   { key: 'health.redInactiveDays', def: 8 },
   { key: 'ai.spotCheckProbability', def: 0.2 },
+  { key: 'input.blockPaste', def: false },
   { key: 'ai.dailyTokenLimitPerStudent', def: 40_000 },
 ];
 
@@ -999,7 +1147,9 @@ export class MockAdminApi implements AdminApi {
         listeningNorm: norms.listening,
       },
       words: { total: s.words, learned: s.learned },
-      newFlags: FLAGS.filter((f) => f.student === s && this.flagStatus.get(f.id) === 'NEW').length,
+      newFlags: FLAGS.filter(
+        (f) => isActive(f) && f.student === s && this.flagStatus.get(f.id) === 'NEW',
+      ).length,
     };
   }
   private detail(s: S): StudentDetail {
@@ -1026,6 +1176,9 @@ export class MockAdminApi implements AdminApi {
       reasons,
       details: { ...(f.details ?? {}), reasons },
       status,
+      weight: f.weight ?? null,
+      overLimit: Boolean(f.overLimit) && status === 'NEW',
+      input: f.input ?? null,
       reason: [f.reason, ...(f.more ?? []).map((m) => m.reason)].join('\n'),
       createdAt: daysAgo(f.daysAgo, 21).toISOString(),
       reviewedAt: status === 'NEW' ? null : new Date().toISOString(),
@@ -1055,7 +1208,9 @@ export class MockAdminApi implements AdminApi {
         byCefr: {},
         bySource: {},
       },
-      flags: FLAGS.filter((f) => f.student === s).map((f) => this.flagView(f, false)),
+      flags: FLAGS.filter((f) => isActive(f) && f.student === s).map((f) =>
+        this.flagView(f, false),
+      ),
       recentReports: reports.slice(0, 10).map((r): Report => stripRaw(r)),
       canEdit: this.role === 'OWNER',
     };
@@ -1138,9 +1293,9 @@ export class MockAdminApi implements AdminApi {
     const norms = this.norms;
     // D3: by the norm first (met → filled → reports → pages); a REVIEWED flag this week excludes.
     const confirmed = new Set(
-      FLAGS.filter((f) => (this.flagStatus.get(f.id) ?? f.status) === 'REVIEWED').map(
-        (f) => f.student.id,
-      ),
+      FLAGS.filter((f) =>
+        ['CONFIRMED', 'REVIEWED'].includes(this.flagStatus.get(f.id) ?? f.status),
+      ).map((f) => f.student.id),
     );
     const weekReports = (s: S): AdminReport[] =>
       (REPORTS[s.id] ?? []).filter((r) => r.weekStart === weeks[offset]);
@@ -1208,11 +1363,10 @@ export class MockAdminApi implements AdminApi {
       listeningRate: listeningPct[offset],
       listeningRateDelta: Math.round((listeningPct[offset] - listeningPct[offset + 1]) * 100) / 100,
       cardsThisWeek: offset === 0 ? 1240 : 1315,
-      newFlags: FLAGS.filter((f) => this.flagStatus.get(f.id) === 'NEW').length,
-      flagsRaisedThisWeek: Math.max(
-        FLAGS.filter((f) => f.daysAgo <= 6).length,
-        FLAGS.filter((f) => this.flagStatus.get(f.id) === 'NEW').length,
-      ),
+      newFlags: FLAGS.filter(
+        (f) => isActive(f) && !f.overLimit && this.flagStatus.get(f.id) === 'NEW',
+      ).length,
+      flagsRaisedThisWeek: FLAGS.filter((f) => isActive(f) && f.daysAgo <= 6).length,
       reportsThisWeek: countWeek(weeks[offset]),
       reportsLastWeek: countWeek(weeks[offset + 1]),
       aiMonth: this.role === 'OWNER' ? { costUsd: 4.37, tokens: 1_860_000, calls: 912 } : null,
@@ -1220,6 +1374,7 @@ export class MockAdminApi implements AdminApi {
     return {
       weekStart: weeks[offset],
       generatedAt: new Date().toISOString(),
+      windows: { closed: offset === 0 ? 2 : 3, total: 3 },
       stats,
       healthByGroup: GROUPS.map((gr) => ({
         chatId: gr.chatId,
@@ -1430,7 +1585,9 @@ export class MockAdminApi implements AdminApi {
   flags: AdminApi['flags'] = {
     list: async (q) => {
       await delay();
-      return FLAGS.map((f) => this.flagView(f))
+      const want = q.kinds ?? (q.kind ? 'all' : 'active');
+      return FLAGS.filter((f) => want === 'all' || isActive(f) === (want === 'active'))
+        .map((f) => this.flagView(f))
         .filter((f) => !q.status || f.status === q.status)
         .filter((f) => !q.kind || f.kind === q.kind)
         .filter((f) => !q.studentId || f.student?.id === q.studentId)
@@ -1461,6 +1618,91 @@ export class MockAdminApi implements AdminApi {
     },
   };
 
+  /** ТЗ v3 §4: presentation marks of the demo school (student id → marks). */
+  private presentations = new Map<string, PresentationMarks>([
+    [
+      byName('Бобур Алиев').id,
+      { assigned: null, lastDone: { id: uid(), doneOn: isoDay(daysAgo(20)) }, doneCount: 1 },
+    ],
+    [
+      byName('Фирдавс Каримов').id,
+      { assigned: { id: uid(), assignedOn: isoDay(daysAgo(2)) }, lastDone: null, doneCount: 0 },
+    ],
+  ]);
+
+  noReport: AdminApi['noReport'] = {
+    table: async (week) => {
+      await delay();
+      const offset = week === 'last' ? 1 : 0;
+      const norms = this.norms;
+      const closed = offset === 0 ? 2 : 3;
+      const due = (norm: number): number => Math.max(0, norm - (3 - closed));
+      const active = STUDENTS.filter((s) => !this.archived.has(s.id));
+      const rows = active
+        .map((s) => ({ s, cell: s.history[offset] ?? [0, 0] }))
+        .filter(({ cell }) => cell[0] < due(norms.reading) || cell[1] < due(norms.listening))
+        .map(({ s, cell }) => ({
+          student: this.row(s),
+          reading: cell[0],
+          listening: cell[1],
+          presentation: this.presentations.get(s.id) ?? {
+            assigned: null,
+            lastDone: null,
+            doneCount: 0,
+          },
+        }))
+        .sort(
+          (a, b) =>
+            (a.student.groups[0]?.title ?? '').localeCompare(b.student.groups[0]?.title ?? '') ||
+            (a.presentation.lastDone?.doneOn ?? '').localeCompare(
+              b.presentation.lastDone?.doneOn ?? '',
+            ),
+        );
+      const table: NoReportTable = {
+        weekStart: weeksBack(2)[offset],
+        final: offset === 1,
+        windows: { closed, total: 3 },
+        norm: { reading: norms.reading, listening: norms.listening },
+        students: active.length,
+        today: isoDay(new Date()),
+        rows,
+      };
+      return table;
+    },
+    mark: async (studentId, action, date) => {
+      await delay();
+      const on = date ?? isoDay(new Date());
+      const cur = this.presentations.get(studentId) ?? {
+        assigned: null,
+        lastDone: null,
+        doneCount: 0,
+      };
+      const next: PresentationMarks =
+        action === 'assign'
+          ? { ...cur, assigned: { id: cur.assigned?.id ?? uid(), assignedOn: on } }
+          : {
+              assigned: null,
+              lastDone: { id: cur.assigned?.id ?? uid(), doneOn: on },
+              doneCount: cur.doneCount + 1,
+            };
+      this.presentations.set(studentId, next);
+      return next;
+    },
+    unmark: async (id) => {
+      await delay();
+      for (const [studentId, p] of this.presentations) {
+        if (p.assigned?.id === id) this.presentations.set(studentId, { ...p, assigned: null });
+        else if (p.lastDone?.id === id)
+          this.presentations.set(studentId, {
+            ...p,
+            lastDone: null,
+            doneCount: Math.max(0, p.doneCount - 1),
+          });
+      }
+      return { id, removed: true };
+    },
+  };
+
   private groupView(gr: G): GroupView {
     const staffName = new Map(this.staffRows.map((s) => [s.telegramUserId, s.name]));
     const pct = {
@@ -1481,7 +1723,13 @@ export class MockAdminApi implements AdminApi {
       members: gr.members,
       teachers: gr.teachers.map((id) => ({ telegramUserId: id, name: staffName.get(id) ?? null })),
       teachersRefreshedAt: daysAgo(1).toISOString(),
-      week: { reading: pct[0], listening: pct[1], students: gr.members },
+      week: {
+        reading: pct[0],
+        listening: pct[1],
+        students: gr.members,
+        windowsClosed: 2,
+        windows: 3,
+      },
       createdAt: '2026-01-15T08:00:00.000Z',
     };
   }

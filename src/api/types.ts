@@ -40,6 +40,8 @@ export interface Profile {
   registeredAt: string | null;
   /** Interface language the student chose; null until chosen (the app then uses Telegram's). */
   language: 'ru' | 'en' | null;
+  /** The report field: the tracker always records; the ban on pasting is the owner's switch. */
+  input?: { blockPaste: boolean; chunkChars: number };
 }
 
 /** One submission window of the week (N1): Mon–Tue, Wed–Thu, Fri–Sun. */

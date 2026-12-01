@@ -217,6 +217,11 @@ export class MockApi implements Api {
       calmUntil: null,
       registeredAt: new Date(this.now().getTime() - 32 * DAY).toISOString(),
       language: null,
+      // Demo: `?blockPaste=1` shows the form with the owner's ban on pasting switched on.
+      input: {
+        blockPaste: new URLSearchParams(window.location.search).has('blockPaste'),
+        chunkChars: 40,
+      },
     };
     this.seed();
     this.spot = {

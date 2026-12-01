@@ -11,6 +11,7 @@ export { fmtDay, fmtRelative, fmtWeek, plural };
 type FormatKey = Parameters<typeof tr<keyof typeof formatDict.ru>>[1];
 
 const FLAG_TITLE_KEY: Record<FlagKind, FormatKey> = {
+  POSSIBLE_AI: 'flagPossibleAi',
   PCT_JUMP: 'flagPctJump',
   NORM_MISSED_WEEK: 'flagNormMissedWeek',
   TOO_POLISHED: 'flagTooPolished',
@@ -23,6 +24,7 @@ const FLAG_TITLE_KEY: Record<FlagKind, FormatKey> = {
 };
 
 const FLAG_SHORT_KEY: Record<FlagKind, FormatKey> = {
+  POSSIBLE_AI: 'shortPossibleAi',
   PCT_JUMP: 'shortPctJump',
   NORM_MISSED_WEEK: 'shortNormMissedWeek',
   TOO_POLISHED: 'shortTooPolished',
@@ -37,6 +39,7 @@ const FLAG_SHORT_KEY: Record<FlagKind, FormatKey> = {
 const FLAG_STATUS_KEY: Record<FlagStatus, FormatKey> = {
   NEW: 'statusNew',
   REVIEWED: 'statusReviewed',
+  CONFIRMED: 'statusConfirmed',
   DISMISSED: 'statusDismissed',
 };
 

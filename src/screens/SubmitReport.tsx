@@ -1,3 +1,4 @@
+import { reportDraft, useInputTracker } from '../app/inputTracker';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -133,6 +134,31 @@ export function SubmitReportScreen() {
   const [text, setText] = useState('');
   const [retell, setRetell] = useState('');
   const [edit, setEdit] = useState<Draft>({});
+  // The soft typing tracker (01.12.2026): counters go with the text; the ban on pasting is the
+  // owner's switch and is off by default.
+  const inputCfg = {
+    blockPaste: profile.data?.input?.blockPaste ?? false,
+    chunkChars: profile.data?.input?.chunkChars ?? 40,
+  };
+  const tracker = useInputTracker(inputCfg);
+  const retellTracker = useInputTracker(inputCfg);
+  const [restored, setRestored] = useState(false);
+  const textType = step.kind === 'text' ? step.type : null;
+  // A text typed by hand must survive a closed app: the draft of this type comes back.
+  useEffect(() => {
+    if (!textType || text) return;
+    const saved = reportDraft.load(textType);
+    if (!saved) return;
+    tracker.restore(saved.text, saved.input);
+    setText(saved.text);
+    setRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textType]);
+  const onText = (type: ReportType, raw: string) => {
+    const next = tracker.change(raw);
+    setText(next);
+    reportDraft.save(type, next, tracker.snapshot());
+  };
 
   useEffect(() => {
     const t = params.get('type');
@@ -166,6 +192,13 @@ export function SubmitReportScreen() {
       haptic('success');
       invalidate();
       setEdit({});
+      // Saved: the local draft and its counters are done with.
+      reportDraft.clear(type);
+      tracker.restore('');
+      retellTracker.restore('');
+      setText('');
+      setRetell('');
+      setRestored(false);
       setStep({ kind: 'result', type, result: r });
     }
   };
@@ -189,13 +222,14 @@ export function SubmitReportScreen() {
   }, [pending.data]);
 
   const submit = useMutation({
-    mutationFn: (v: { type: ReportType; text: string }) => api.reports.submit(v.type, v.text),
+    mutationFn: (v: { type: ReportType; text: string }) =>
+      api.reports.submit(v.type, v.text, tracker.snapshot()),
     onSuccess: (r, v) => onResult(v.type)(r),
     onError: () => haptic('error'),
   });
   const clarify = useMutation({
     mutationFn: (v: { type: ReportType; draftId: string; text: string }) =>
-      api.reports.clarify(v.draftId, v.text),
+      api.reports.clarify(v.draftId, v.text, retellTracker.snapshot()),
     onSuccess: (r, v) => onResult(v.type)(r),
     onError: () => haptic('error'),
   });
@@ -397,14 +431,22 @@ export function SubmitReportScreen() {
           ) : error ? (
             <ErrorBox error={error} />
           ) : null}
+          {tracker.refused > 0 ? (
+            <Callout tone="warn" title={t('pasteOffTitle')}>
+              {t('pasteOffBody')}
+            </Callout>
+          ) : null}
           <Card>
             <TextArea
               label={step.type === 'LISTENING' ? t('labelListening') : t('labelReading')}
               rows={8}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => onText(step.type, e.target.value)}
+              onPaste={tracker.onPaste}
+              onDrop={tracker.onDrop}
+              onFocus={tracker.onFocus}
               placeholder={t(PLACEHOLDER[step.type])}
-              hint={t(HINT[step.type])}
+              hint={restored ? `${t('draftRestored')} ${t(HINT[step.type])}` : t(HINT[step.type])}
               disabled={busy}
             />
             {step.type === 'LISTENING' ? (
@@ -437,12 +479,20 @@ export function SubmitReportScreen() {
             {step.question}
           </Callout>
           {error && !busy ? <ErrorBox error={error} /> : null}
+          {retellTracker.refused > 0 ? (
+            <Callout tone="warn" title={t('pasteOffTitle')}>
+              {t('pasteOffBody')}
+            </Callout>
+          ) : null}
           <Card>
             <TextArea
               label={step.fields.map((f) => clarifyFieldLabel(f)).join(', ') || t('answer')}
               rows={5}
               value={retell}
-              onChange={(e) => setRetell(e.target.value)}
+              onChange={(e) => setRetell(retellTracker.change(e.target.value))}
+              onPaste={retellTracker.onPaste}
+              onDrop={retellTracker.onDrop}
+              onFocus={retellTracker.onFocus}
               placeholder={
                 step.fields.includes('retelling')
                   ? 'The episode was about… The hosts said that…'

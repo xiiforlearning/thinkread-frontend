@@ -7,6 +7,7 @@ import { Badge, IconButton, NormCell } from '../../ui/components';
 import type { ReportFull, StudentRef } from '../api';
 import { flagShort, flagStatusLabel, fmtDay, reportMeta } from '../format';
 import { ErrorBox, Loading } from '../Shell';
+import { InputLine } from './PossibleAiCard';
 import { useAdminApi } from '../session';
 
 /**
@@ -103,6 +104,7 @@ export function ReportDialog({
                   })}
                 </span>
               ) : null}
+              <InputLine input={r.input} />
             </div>
 
             <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

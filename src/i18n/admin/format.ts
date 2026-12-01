@@ -3,6 +3,7 @@ import { defineDict } from '../t';
 /** Labels of the dashboard's formatting helpers (`src/admin/format.ts`). */
 export const formatDict = defineDict({
   ru: {
+    flagPossibleAi: 'Возможно, писал не сам',
     flagPctJump: 'Резкий скачок понимания',
     flagNormMissedWeek: 'Неделя без отчётов',
     flagTooPolished: 'Слишком гладкий текст',
@@ -12,6 +13,7 @@ export const formatDict = defineDict({
     flagStyleMismatch: 'Стиль выше обычного уровня',
     flagGenericRetelling: 'Пересказ без деталей',
     flagNoNewWords: 'Отчёты без новых слов',
+    shortPossibleAi: 'Possible AI',
     shortPctJump: 'Скачок %',
     shortNormMissedWeek: 'Без нормы',
     shortTooPolished: 'Гладкий текст',
@@ -23,7 +25,8 @@ export const formatDict = defineDict({
     shortNoNewWords: 'Без слов',
     noNewWordsMark: 'без новых слов',
     statusNew: 'новый',
-    statusReviewed: 'проверено',
+    statusReviewed: 'просмотрено',
+    statusConfirmed: 'подтверждено',
     statusDismissed: 'ложная тревога',
     noGroup: 'без группы',
     blockedBot: 'заблокировал бота',
@@ -40,6 +43,7 @@ export const formatDict = defineDict({
     thousands: '{n} тыс.',
   },
   en: {
+    flagPossibleAi: 'Possibly not his own writing',
     flagPctJump: 'Sudden jump in understanding',
     flagNormMissedWeek: 'A week without reports',
     flagTooPolished: 'Text too polished',
@@ -49,6 +53,7 @@ export const formatDict = defineDict({
     flagStyleMismatch: 'Style above the usual level',
     flagGenericRetelling: 'Retelling without details',
     flagNoNewWords: 'Reports without new words',
+    shortPossibleAi: 'Possible AI',
     shortPctJump: '% jump',
     shortNormMissedWeek: 'No norm',
     shortTooPolished: 'Polished text',
@@ -61,6 +66,7 @@ export const formatDict = defineDict({
     noNewWordsMark: 'no new words',
     statusNew: 'new',
     statusReviewed: 'reviewed',
+    statusConfirmed: 'confirmed',
     statusDismissed: 'false alarm',
     noGroup: 'no group',
     blockedBot: 'blocked the bot',
