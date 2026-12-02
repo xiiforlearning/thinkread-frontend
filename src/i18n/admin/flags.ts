@@ -45,7 +45,7 @@ export const flagsDict = defineDict({
     disabledNote:
       'Эти виды флагов отключены: новые карточки по ним не создаются. Старые хранятся здесь.',
     overLimit: 'Сверх лимита недели ({n})',
-    overLimitNote: 'Не больше {limit} карточек в неделю: здесь более слабые сигналы.',
+    overLimitNote: 'Лимит карточек на неделю исчерпан: здесь более слабые сигналы.',
     score: '{n} из 3',
     highAttention: 'высокое внимание',
     tileErrors: 'Ошибок на 100 слов',
@@ -129,7 +129,7 @@ export const flagsDict = defineDict({
     disabledNote:
       'These flag kinds are switched off: no new cards are raised for them. The old ones are kept here.',
     overLimit: 'Over the weekly limit ({n})',
-    overLimitNote: 'No more than {limit} cards a week: these are the weaker signals.',
+    overLimitNote: 'The weekly limit of cards is used up: these are the weaker signals.',
     score: '{n} of 3',
     highAttention: 'high attention',
     tileErrors: 'Errors per 100 words',

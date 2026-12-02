@@ -990,6 +990,10 @@ const SETTINGS: Setting[] = [
   { key: 'health.redInactiveDays', def: 8 },
   { key: 'ai.spotCheckProbability', def: 0.2 },
   { key: 'input.blockPaste', def: false },
+  { key: 'ai.possibleAi.weeklyLimit', def: 8 },
+  { key: 'ai.possibleAi.errors.minDrop', def: 3 },
+  { key: 'ai.possibleAi.aboveLevelWords', def: 3 },
+  { key: 'ai.possibleAi.style.minMarkers', def: 2 },
   { key: 'ai.dailyTokenLimitPerStudent', def: 40_000 },
 ];
 

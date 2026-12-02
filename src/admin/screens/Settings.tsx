@@ -226,6 +226,24 @@ export function SettingsScreen() {
           </Card>
         </div>
 
+        <Card desktop title={t('possibleAi')} meta={t('possibleAiMeta')}>
+          <div
+            className="ad-form"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              gap: 12,
+              alignItems: 'end',
+            }}
+          >
+            {field('ai.possibleAi.weeklyLimit', t('aiWeeklyLimit'))}
+            {field('ai.possibleAi.errors.minDrop', t('aiMinDrop'), { step: '0.5' })}
+            {field('ai.possibleAi.aboveLevelWords', t('aiAboveLevelWords'))}
+            {field('ai.possibleAi.style.minMarkers', t('aiMinMarkers'))}
+          </div>
+          <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{t('possibleAiNote')}</span>
+        </Card>
+
         <div className="ad-grid ad-grid-2">
           <Card desktop title={t('healthThresholds')} meta={t('healthMeta')}>
             <div

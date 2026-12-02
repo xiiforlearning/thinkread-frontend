@@ -21,8 +21,6 @@ import { PossibleAiCard } from './PossibleAiCard';
 
 type StatusFilter = 'NEW' | 'ALL';
 type KindFilter = 'ALL' | FlagKind;
-/** ТЗ v3 §3.3: the weekly limit of Possible AI cards (the server folds the rest). */
-const WEEKLY_LIMIT = 8;
 /** The kinds switched off by ТЗ v3 §2 — reachable under "Switched-off kinds". */
 const KIND_CHIPS: KindFilter[] = [
   'ALL',
@@ -121,7 +119,7 @@ export function FlagsScreen() {
         {folded.length > 0 ? (
           <details className="ad-ai-more" style={{ padding: '8px 12px' }}>
             <summary>{t('overLimit', { n: folded.length })}</summary>
-            <span className="ad-sub">{t('overLimitNote', { limit: WEEKLY_LIMIT })}</span>
+            <span className="ad-sub">{t('overLimitNote')}</span>
             {folded.map((f) => (
               <FlagCell key={f.id} flag={f} current={f.id === id} />
             ))}
