@@ -41,6 +41,7 @@ import {
 import { appendChat, useChat } from '../chatStore';
 import { Empty, ErrorBox, errorText, Loading, Shell, SoonBadge } from '../Shell';
 import { useAdminApi, useIsOwner } from '../session';
+import { ClassSampleCard } from './ClassSamples';
 import { ReportDialog } from './ReportDialog';
 
 type HealthFilter = 'all' | Health | 'pending' | 'archived';
@@ -511,6 +512,7 @@ function StudentDetail({ id }: { id: string }) {
         </div>
       </ListGroup>
       {showWords ? <WordsCard id={id} /> : null}
+      <ClassSampleCard id={id} />
       {openReport ? (
         <ReportDialog
           id={openReport}

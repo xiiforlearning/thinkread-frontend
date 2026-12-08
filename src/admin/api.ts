@@ -143,9 +143,10 @@ export interface PossibleAiDetails {
   /**
    * `groups` = two groups of three; `clean` = a very clean report alone; `clean-profile` = a
    * very clean report of a student whose own reports have always been clean and whom the
-   * teacher has not checked yet (compared with the level norm, `errors.level`).
+   * teacher has not checked yet (compared with the level norm, `errors.level`); `sample` = a
+   * very clean report of a student who makes errors in the class sample (§3.7).
    */
-  trigger?: 'groups' | 'clean' | 'clean-profile';
+  trigger?: 'groups' | 'clean' | 'clean-profile' | 'sample';
   weight: number;
   basis: 'profile' | 'level';
   profileReports: number;
@@ -158,6 +159,35 @@ export interface PossibleAiDetails {
   } | null;
   ask: string[];
   errorQuotes: string[];
+  /** The class sample the report was compared with, when the student had a fresh one. */
+  sample?: { writtenOn: string; words: number; errorsPer100: number };
+}
+
+/** ТЗ v3 §3.7: a text the student wrote in class; reports are compared with the newest one. */
+export interface ClassSample {
+  id: string;
+  studentId: string;
+  /** Local day `YYYY-MM-DD`. */
+  writtenOn: string;
+  note: string | null;
+  text: string;
+  addedAt: string;
+  /** False = too short to measure, or the model was not reached ("Measure" retries). */
+  measured: boolean;
+  words: number | null;
+  errorsPer100: number | null;
+  /** The error categories he makes most in class. */
+  typical: string[];
+  /** Too old to set the norm: a new one is needed. */
+  expired: boolean;
+}
+
+export type SampleNeed = 'CONFIRMED' | 'ALWAYS_CLEAN' | 'EXPIRED' | 'FEW_REPORTS';
+
+/** Who should write a class sample first, and why. */
+export interface SampleNeeds {
+  students: number;
+  rows: Array<{ student: StudentRef; need: SampleNeed; sample: ClassSample | null }>;
 }
 
 /** What the card carries besides the reasons: numbers and the quotes behind them. */
@@ -191,6 +221,8 @@ export interface FlagView {
   overLimit?: boolean;
   /** The typing counters of the flagged report. */
   input?: InputView | null;
+  /** Possible AI: the student's newest class sample, to read next to the report. */
+  classSample?: ClassSample | null;
   status: FlagStatus;
   reason: string | null;
   createdAt: string;
@@ -518,6 +550,18 @@ export interface AdminApi {
     one(id: string): Promise<FlagDetail>;
     review(id: string, status: 'CONFIRMED' | 'DISMISSED'): Promise<FlagView>;
   };
+  /** ТЗ v3 §3.7: class samples — the text written in front of the teacher. */
+  samples: {
+    list(studentId: string): Promise<ClassSample[]>;
+    add(
+      studentId: string,
+      body: { text: string; writtenOn?: string; note?: string },
+    ): Promise<ClassSample>;
+    /** Measure again a sample the model did not reach the first time. */
+    measure(id: string): Promise<ClassSample>;
+    remove(id: string): Promise<{ removed: true }>;
+    needed(): Promise<SampleNeeds>;
+  };
   /** ТЗ v3 §4: who did not meet the weekly norm, and the presentations for it. */
   noReport: {
     table(week: 'this' | 'last'): Promise<NoReportTable>;
@@ -687,6 +731,14 @@ export class HttpAdminApi implements AdminApi {
     list: (query) => this.call('GET', '/admin/flags', undefined, { ...query }),
     one: (id) => this.call('GET', `/admin/flags/${id}`),
     review: (id, status) => this.call('POST', `/admin/flags/${id}/review`, { status }),
+  };
+
+  samples: AdminApi['samples'] = {
+    list: (studentId) => this.call('GET', `/admin/students/${studentId}/samples`),
+    add: (studentId, body) => this.call('POST', `/admin/students/${studentId}/samples`, body),
+    measure: (id) => this.call('POST', `/admin/samples/${id}/measure`),
+    remove: (id) => this.call('DELETE', `/admin/samples/${id}`),
+    needed: () => this.call('GET', '/admin/samples/needed'),
   };
 
   noReport: AdminApi['noReport'] = {

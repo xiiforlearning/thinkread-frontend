@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { flagsDict } from '../../i18n/admin/flags';
+import { samplesDict } from '../../i18n/admin/samples';
 import { useT } from '../../i18n/t';
 import { Badge, Button, Callout, Card } from '../../ui/components';
 import type { FlagDetail, FlagStatus, InputView, PossibleAiDetails } from '../api';
 import { flagShort, flagStatusLabel, fmtDay, groupsOf, reportMeta, reportText } from '../format';
+import { categoryList } from './ClassSamples';
 
 type FlagsKey = keyof typeof flagsDict.ru;
 
@@ -78,6 +80,7 @@ export function PossibleAiCard({
   onReview: (status: 'CONFIRMED' | 'DISMISSED') => void;
 }) {
   const t = useT(flagsDict);
+  const ts = useT(samplesDict);
   const d = f.details.possibleAi;
   if (!d) return null;
   const open = f.status === 'NEW';
@@ -89,6 +92,10 @@ export function PossibleAiCard({
   // His reports have always been this clean: the card asks for one look in class, and
   // "false alarm" on it switches the check off for this student.
   const cleanProfile = d.trigger === 'clean-profile';
+  // §3.7: errors in the class sample, none in the report — the strong signal.
+  const sampleGap = d.trigger === 'sample';
+  // What the report was compared with when the card was made; else the sample he has now.
+  const sample = d.sample ?? (f.classSample?.measured ? f.classSample : null);
   const words = d.aboveLevel.slice(0, 5);
   const shifts = d.style.slice(0, 2);
   const label = (prefix: 'marker' | 'cat', id: string): string => {
@@ -112,11 +119,13 @@ export function PossibleAiCard({
           className={high ? 'ad-ai-score ad-ai-score-high' : 'ad-ai-score'}
           title={high ? t('highAttention') : undefined}
         >
-          {cleanProfile
-            ? t('cleanProfile')
-            : cleanAlone
-              ? t('cleanText')
-              : t('score', { n: d.groups.length })}
+          {sampleGap
+            ? t('sampleGap')
+            : cleanProfile
+              ? t('cleanProfile')
+              : cleanAlone
+                ? t('cleanText')
+                : t('score', { n: d.groups.length })}
         </span>
         {open ? null : <Badge tone={stateTone(f.status)}>{flagStatusLabel(f.status)}</Badge>}
         {open ? (
@@ -212,6 +221,27 @@ export function PossibleAiCard({
           {cleanProfile ? t('askWrite') : t('askRetell')}
         </div>
 
+        {sample && sample.errorsPer100 != null ? (
+          <div className="ad-ai-sample">
+            <strong>{ts('compare')}:</strong>{' '}
+            {ts('compareLine', {
+              sample: num(sample.errorsPer100),
+              date: fmtDay(sample.writtenOn),
+              now: num(d.errors.now),
+            })}{' '}
+            {f.classSample && f.classSample.typical.length > 0
+              ? ts('compareTypical', { list: categoryList(f.classSample.typical) })
+              : ''}
+            {!d.sample && f.classSample?.expired ? ` ${ts('compareOld')}` : ''}
+          </div>
+        ) : cleanProfile && f.student && open ? (
+          <div>
+            <Button variant="secondary" size="sm" icon="edit" to={`/students/${f.student.id}`}>
+              {ts('addFromCard')}
+            </Button>
+          </div>
+        ) : null}
+
         <InputLine input={f.input} />
 
         <div className="ad-ai-more">
@@ -219,6 +249,14 @@ export function PossibleAiCard({
             <details>
               <summary>{t('wholeReport')}</summary>
               <p className="ad-box">{reportText(f.report)}</p>
+            </details>
+          ) : null}
+          {f.classSample ? (
+            <details>
+              <summary>{ts('sampleText', { date: fmtDay(f.classSample.writtenOn) })}</summary>
+              <p className="ad-box" style={{ whiteSpace: 'pre-wrap' }}>
+                {f.classSample.text}
+              </p>
             </details>
           ) : null}
           <details>

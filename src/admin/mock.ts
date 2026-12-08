@@ -7,6 +7,8 @@ import { ApiError, type GroupLevel, type Report, type Week, type Word } from '..
 import type {
   AdminApi,
   AdminReport,
+  ClassSample,
+  SampleNeed,
   AiUsage,
   ChatReply,
   FlagDetail,
@@ -1247,6 +1249,10 @@ export class MockAdminApi implements AdminApi {
       weight: f.weight ?? null,
       overLimit: Boolean(f.overLimit) && status === 'NEW',
       input: f.input ?? null,
+      classSample:
+        f.kind === 'POSSIBLE_AI'
+          ? ((this.classSamples.get(f.student.id) ?? []).find((s) => s.measured) ?? null)
+          : null,
       reason: [f.reason, ...(f.more ?? []).map((m) => m.reason)].join('\n'),
       createdAt: daysAgo(f.daysAgo, 21).toISOString(),
       reviewedAt: status === 'NEW' ? null : new Date().toISOString(),
@@ -1697,6 +1703,98 @@ export class MockAdminApi implements AdminApi {
       { assigned: { id: uid(), assignedOn: isoDay(daysAgo(2)) }, lastDone: null, doneCount: 0 },
     ],
   ]);
+
+  /** §3.7: the demo school has one class sample, for the student with the strongest card. */
+  private classSamples = new Map<string, ClassSample[]>([
+    [
+      byName('Жасур Назаров').id,
+      [
+        {
+          id: uid(),
+          studentId: byName('Жасур Назаров').id,
+          writtenOn: daysAgo(12, 10).toISOString().slice(0, 10),
+          note: 'пересказ в классе, 15 минут',
+          text: 'The episode was about a man who want to change his life. He go to another city and there he find a new job. I think he was right because he was not happy before. In the end he meet his old friend and they talks about the past.',
+          addedAt: daysAgo(12, 10).toISOString(),
+          measured: true,
+          words: 49,
+          errorsPer100: 10.2,
+          typical: ['AGREEMENT', 'TENSE', 'ARTICLE'],
+          expired: false,
+        },
+      ],
+    ],
+  ]);
+
+  samples: AdminApi['samples'] = {
+    list: async (studentId) => {
+      await delay();
+      return [...(this.classSamples.get(studentId) ?? [])];
+    },
+    add: async (studentId, body) => {
+      await delay();
+      const words = body.text.trim().split(/\s+/).length;
+      const sample: ClassSample = {
+        id: uid(),
+        studentId,
+        writtenOn: body.writtenOn ?? new Date().toLocaleDateString('en-CA'),
+        note: body.note ?? null,
+        text: body.text,
+        addedAt: new Date().toISOString(),
+        measured: words >= 40,
+        words: words >= 40 ? words : null,
+        // The demo does not read the text: a plausible number for a class retelling.
+        errorsPer100: words >= 40 ? 8.3 : null,
+        typical: words >= 40 ? ['ARTICLE', 'TENSE'] : [],
+        expired: false,
+      };
+      const list = [sample, ...(this.classSamples.get(studentId) ?? [])];
+      this.classSamples.set(
+        studentId,
+        list.sort((a, b) => b.writtenOn.localeCompare(a.writtenOn)),
+      );
+      return sample;
+    },
+    measure: async (id) => {
+      await delay();
+      for (const list of this.classSamples.values()) {
+        const found = list.find((s) => s.id === id);
+        if (found) return found;
+      }
+      throw new ApiError('313002', 'Sample not found', 404);
+    },
+    remove: async (id) => {
+      await delay();
+      for (const [studentId, list] of this.classSamples)
+        this.classSamples.set(
+          studentId,
+          list.filter((s) => s.id !== id),
+        );
+      return { removed: true };
+    },
+    needed: async () => {
+      await delay();
+      const active = STUDENTS.filter((s) => !this.archived.has(s.id));
+      const has = (s: S): boolean =>
+        (this.classSamples.get(s.id) ?? []).some((x) => x.measured && !x.expired);
+      const needOf = (s: S): SampleNeed | null => {
+        if (has(s)) return null;
+        const cards = FLAGS.filter((f) => f.kind === 'POSSIBLE_AI' && f.student.id === s.id);
+        if (cards.some((f) => (this.flagStatus.get(f.id) ?? f.status) === 'CONFIRMED'))
+          return 'CONFIRMED';
+        if (cards.some((f) => f.details?.possibleAi?.trigger === 'clean-profile'))
+          return 'ALWAYS_CLEAN';
+        return (REPORTS[s.id] ?? []).length < 3 ? 'FEW_REPORTS' : null;
+      };
+      const order: SampleNeed[] = ['CONFIRMED', 'ALWAYS_CLEAN', 'EXPIRED', 'FEW_REPORTS'];
+      const rows = active
+        .map((s) => ({ s, need: needOf(s) }))
+        .filter((r): r is { s: S; need: SampleNeed } => r.need !== null)
+        .sort((a, b) => order.indexOf(a.need) - order.indexOf(b.need))
+        .map((r) => ({ student: this.row(r.s), need: r.need, sample: null }));
+      return { students: active.length, rows };
+    },
+  };
 
   noReport: AdminApi['noReport'] = {
     table: async (week) => {

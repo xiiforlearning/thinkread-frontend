@@ -156,11 +156,13 @@ function FlagCell({ flag: f, current }: { flag: FlagView; current: boolean }) {
       }
       badge={
         ai
-          ? ai.trigger === 'clean-profile'
-            ? t('cleanProfile')
-            : ai.trigger === 'clean' && ai.groups.length < 2
-              ? t('cleanText')
-              : t('score', { n: ai.groups.length })
+          ? ai.trigger === 'sample'
+            ? t('sampleGap')
+            : ai.trigger === 'clean-profile'
+              ? t('cleanProfile')
+              : ai.trigger === 'clean' && ai.groups.length < 2
+                ? t('cleanText')
+                : t('score', { n: ai.groups.length })
           : kindsOf(f).length > 1
             ? `${flagShort(f.kind)} +${kindsOf(f).length - 1}`
             : flagShort(f.kind)

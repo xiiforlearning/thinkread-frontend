@@ -553,6 +553,15 @@
 .ad-ai-ask strong {
   margin-right: 6px;
 }
+/* §3.7: the report next to the class sample — a fact line, not a hint. */
+.ad-ai-sample {
+  font-size: 14px;
+  line-height: 21px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
 .ad-ai-more {
   display: flex;
   flex-direction: column;

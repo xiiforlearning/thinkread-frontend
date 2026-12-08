@@ -76,6 +76,9 @@ export function Shell({ pane, children }: { pane?: ReactNode; children: ReactNod
         <NavItem icon="list" to="/no-report" active={is('/no-report')}>
           {t('navNoReport')}
         </NavItem>
+        <NavItem icon="edit" to="/samples" active={is('/samples')}>
+          {t('navSamples')}
+        </NavItem>
         <NavItem icon="chat" to="/groups" active={is('/groups')}>
           {t('navGroups')}
         </NavItem>

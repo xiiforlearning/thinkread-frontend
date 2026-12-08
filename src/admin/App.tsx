@@ -6,6 +6,7 @@ import { AssistantScreen } from './screens/Assistant';
 import { FlagsScreen } from './screens/Flags';
 import { GroupsScreen } from './screens/Groups';
 import { GroupScreen } from './screens/Group';
+import { SamplesScreen } from './screens/ClassSamples';
 import { NoReportScreen } from './screens/NoReport';
 import { OverviewScreen } from './screens/Overview';
 import { SettingsScreen } from './screens/Settings';
@@ -30,6 +31,7 @@ function Gate() {
       <Route path="/flags" element={<FlagsScreen />} />
       <Route path="/flags/:id" element={<FlagsScreen />} />
       <Route path="/no-report" element={<NoReportScreen />} />
+      <Route path="/samples" element={<SamplesScreen />} />
       <Route path="/groups" element={<GroupsScreen />} />
       <Route path="/groups/:chatId" element={<GroupScreen />} />
       <Route path="/ai" element={<AssistantScreen />} />
