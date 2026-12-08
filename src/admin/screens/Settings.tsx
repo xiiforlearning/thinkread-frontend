@@ -423,15 +423,18 @@ function MeasureRow() {
         <span style={{ fontSize: 13 }}>
           {left.isLoading
             ? t('lexiconCounting')
-            : n === 0
-              ? t('measureAllDone')
-              : t('measureLeft', { n: n ?? 0 })}
+            : n === undefined
+              ? // A failed count is not "0 left": say so instead of hiding the backlog.
+                t('countFailed', { error: errorText(left.error) })
+              : n === 0
+                ? t('measureAllDone')
+                : t('measureLeft', { n })}
         </span>
         <Button
           variant="secondary"
           size="sm"
           icon="refresh"
-          disabled={!n || run.isPending}
+          disabled={n === 0 || left.isLoading || run.isPending}
           loading={run.isPending}
           onClick={() => run.mutate()}
         >
@@ -474,9 +477,11 @@ function LexiconCard() {
         <span style={{ fontSize: 13 }}>
           {gaps.isLoading
             ? t('lexiconCounting')
-            : n === 0
-              ? t('lexiconAllGood')
-              : t('lexiconGaps', { n: n ?? 0 })}
+            : n === undefined
+              ? t('countFailed', { error: errorText(gaps.error) })
+              : n === 0
+                ? t('lexiconAllGood')
+                : t('lexiconGaps', { n })}
         </span>
         <Button
           variant="secondary"
