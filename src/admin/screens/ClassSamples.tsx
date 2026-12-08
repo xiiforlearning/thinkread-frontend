@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flagsDict } from '../../i18n/admin/flags';
 import { samplesDict } from '../../i18n/admin/samples';
@@ -24,6 +24,28 @@ export function categoryList(cats: string[]): string {
 
 function one(x: number): string {
   return String(Math.round(x * 10) / 10);
+}
+
+/** The mark the recognition leaves for a word it could not read. */
+const UNREADABLE = '[?]';
+/** Long side of the picture sent for reading: enough for handwriting, a fraction of a photo. */
+const PHOTO_SIDE = 1568;
+
+/**
+ * A phone photo is several megabytes; the sheet reads just as well at 1568 px. Draws the
+ * picture on a canvas and returns a JPEG as base64 (without the `data:` prefix).
+ */
+async function photoBase64(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1] ?? '';
 }
 
 /** One saved sample: the day, what it measured to, the text folded. */
@@ -106,6 +128,10 @@ export function ClassSampleCard({ id }: { id: string }) {
   const [text, setText] = useState('');
   const [writtenOn, setWrittenOn] = useState('');
   const [note, setNote] = useState('');
+  // Set once a photo was read: the text is the model's reading, not the teacher's typing.
+  const [fromPhoto, setFromPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
   const q = useQuery({ queryKey: ['samples', id], queryFn: () => api.samples.list(id) });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['samples'] });
@@ -121,9 +147,34 @@ export function ClassSampleCard({ id }: { id: string }) {
     onSuccess: () => {
       setText('');
       setNote('');
+      setFromPhoto(false);
       refresh();
     },
   });
+  const read = useMutation({
+    mutationFn: async (picture: File) => {
+      let image: string;
+      try {
+        image = await photoBase64(picture);
+      } catch {
+        throw new Error(t('photoBad'));
+      }
+      return api.samples.transcribe(id, { image, mediaType: 'image/jpeg' });
+    },
+    onMutate: () => setPhotoError(null),
+    onSuccess: (r) => {
+      if (!r.text) {
+        setPhotoError(t('photoEmpty'));
+        return;
+      }
+      // A second photo is the second page: it continues the text.
+      setText((before) => (before.trim() ? `${before.trim()}\n\n${r.text}` : r.text));
+      setNote((before) => before || t('photoNote'));
+      setFromPhoto(true);
+    },
+    onError: (e) => setPhotoError(errorText(e)),
+  });
+  const unread = text.split(UNREADABLE).length - 1;
   const measure = useMutation({
     mutationFn: (sampleId: string) => api.samples.measure(sampleId),
     onSuccess: refresh,
@@ -132,7 +183,7 @@ export function ClassSampleCard({ id }: { id: string }) {
     mutationFn: (sampleId: string) => api.samples.remove(sampleId),
     onSuccess: refresh,
   });
-  const busy = add.isPending || measure.isPending || remove.isPending;
+  const busy = add.isPending || measure.isPending || remove.isPending || read.isPending;
   const list = q.data ?? [];
   const mainId = list.find((s) => s.measured)?.id;
   const error = add.error ?? measure.error ?? remove.error;
@@ -172,17 +223,45 @@ export function ClassSampleCard({ id }: { id: string }) {
             maxLength={200}
             onChange={(e) => setNote(e.target.value)}
           />
+          <input
+            ref={file}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const picture = e.target.files?.[0];
+              // The same file can be picked again after a failed try.
+              e.target.value = '';
+              if (picture) read.mutate(picture);
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="upload"
+            disabled={busy}
+            loading={read.isPending}
+            onClick={() => file.current?.click()}
+          >
+            {read.isPending ? t('photoReading') : t('photo')}
+          </Button>
           <Button
             variant="dark"
             size="sm"
             icon="check"
-            disabled={busy || text.trim().length === 0}
+            disabled={busy || text.trim().length === 0 || unread > 0}
             loading={add.isPending}
             onClick={() => add.mutate()}
           >
             {add.isPending ? t('saving') : t('save')}
           </Button>
         </div>
+        {photoError ? <Callout tone="bad">{photoError}</Callout> : null}
+        {unread > 0 ? (
+          <Callout tone="bad">{t('photoUnreadable', { n: unread })}</Callout>
+        ) : fromPhoto && text.trim() ? (
+          <Callout tone="warn">{t('photoCheck')}</Callout>
+        ) : null}
         {error ? <Callout tone="bad">{errorText(error)}</Callout> : null}
         {q.isLoading ? <Loading /> : null}
         {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : null}

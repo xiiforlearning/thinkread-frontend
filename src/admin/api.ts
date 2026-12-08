@@ -557,6 +557,14 @@ export interface AdminApi {
       studentId: string,
       body: { text: string; writtenOn?: string; note?: string },
     ): Promise<ClassSample>;
+    /**
+     * Read a photo of the sheet word for word (mistakes kept, unreadable words as `[?]`).
+     * Nothing is saved: the teacher checks the text against the sheet, then adds the sample.
+     */
+    transcribe(
+      studentId: string,
+      body: { image: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' },
+    ): Promise<{ text: string; unreadable: number }>;
     /** Measure again a sample the model did not reach the first time. */
     measure(id: string): Promise<ClassSample>;
     remove(id: string): Promise<{ removed: true }>;
@@ -736,6 +744,8 @@ export class HttpAdminApi implements AdminApi {
   samples: AdminApi['samples'] = {
     list: (studentId) => this.call('GET', `/admin/students/${studentId}/samples`),
     add: (studentId, body) => this.call('POST', `/admin/students/${studentId}/samples`, body),
+    transcribe: (studentId, body) =>
+      this.call('POST', `/admin/students/${studentId}/samples/transcribe`, body),
     measure: (id) => this.call('POST', `/admin/samples/${id}/measure`),
     remove: (id) => this.call('DELETE', `/admin/samples/${id}`),
     needed: () => this.call('GET', '/admin/samples/needed'),

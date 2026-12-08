@@ -1755,6 +1755,13 @@ export class MockAdminApi implements AdminApi {
       );
       return sample;
     },
+    transcribe: async () => {
+      await delay(900);
+      return {
+        text: 'Yesterday we was read a story about a boy who live near the forest. Every day he go there with his dog and one day they find a old house. Nobody lives in it, but the door is open and they decides to look [?]. It was very dark there and they was afraid.',
+        unreadable: 1,
+      };
+    },
     measure: async (id) => {
       await delay();
       for (const list of this.classSamples.values()) {

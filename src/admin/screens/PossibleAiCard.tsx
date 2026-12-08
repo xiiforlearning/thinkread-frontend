@@ -163,9 +163,12 @@ export function PossibleAiCard({
             <span className="ad-ai-tile-value">
               {num(d.errors.now)}{' '}
               <small>
-                {d.basis === 'profile'
-                  ? t('usually', { n: num(d.errors.usual), reports: d.profileReports })
-                  : t('usuallyLevel', { n: num(d.errors.usual) })}
+                {d.basis !== 'profile'
+                  ? t('usuallyLevel', { n: num(d.errors.usual) })
+                  : d.profileReports > 0
+                    ? t('usually', { n: num(d.errors.usual), reports: d.profileReports })
+                    : // A newcomer with a class sample: no reports of his own to compare with.
+                      t('noReportsYet')}
                 {cleanProfile && d.errors.level !== undefined
                   ? ` · ${t('usuallyLevel', { n: num(d.errors.level) })}`
                   : ''}

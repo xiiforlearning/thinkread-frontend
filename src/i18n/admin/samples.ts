@@ -13,6 +13,15 @@ export const samplesDict = defineDict({
     note: 'Пометка',
     notePlaceholder: 'пересказ в классе, 15 минут',
     save: 'Сохранить эталон',
+    photo: 'Распознать фото',
+    photoReading: 'Читаем лист…',
+    photoCheck:
+      'Сверьте текст с листом перед сохранением: распознавание может незаметно исправить ошибку студента, а она должна остаться.',
+    photoUnreadable:
+      'Не удалось прочитать слов: {n}. Они отмечены как [?]. Впишите их с листа, иначе эталон не сохранится.',
+    photoEmpty: 'На фото не найден рукописный текст. Попробуйте снять лист ближе и ровнее.',
+    photoBad: 'Не удалось открыть файл. Нужна картинка JPEG или PNG.',
+    photoNote: 'по фото листа',
     saving: 'Сохраняем и измеряем…',
     none: 'Эталона пока нет.',
     main: 'главный',
@@ -65,6 +74,15 @@ export const samplesDict = defineDict({
     note: 'Note',
     notePlaceholder: 'retelling in class, 15 minutes',
     save: 'Save the sample',
+    photo: 'Read a photo',
+    photoReading: 'Reading the sheet…',
+    photoCheck:
+      'Check the text against the sheet before saving: the recognition may silently fix a mistake of the student, and it has to stay.',
+    photoUnreadable:
+      '{n} word(s) could not be read and are marked [?]. Type them in from the sheet, or the sample will not be saved.',
+    photoEmpty: 'No handwriting was found in the photo. Try a closer, straighter shot.',
+    photoBad: 'The file could not be opened. A JPEG or PNG picture is needed.',
+    photoNote: 'from a photo of the sheet',
     saving: 'Saving and measuring…',
     none: 'No class sample yet.',
     main: 'in use',
