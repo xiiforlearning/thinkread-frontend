@@ -140,12 +140,16 @@ export type StyleMarkerId =
 /** ТЗ v3 §3.6: everything the Possible AI card shows; counted by code on the server. */
 export interface PossibleAiDetails {
   groups: Array<'A' | 'B' | 'C'>;
-  /** `groups` = two groups of three; `clean` = a very clean report alone. */
-  trigger?: 'groups' | 'clean';
+  /**
+   * `groups` = two groups of three; `clean` = a very clean report alone; `clean-profile` = a
+   * very clean report of a student whose own reports have always been clean and whom the
+   * teacher has not checked yet (compared with the level norm, `errors.level`).
+   */
+  trigger?: 'groups' | 'clean' | 'clean-profile';
   weight: number;
   basis: 'profile' | 'level';
   profileReports: number;
-  errors: { now: number; usual: number; typicalGone: string[] };
+  errors: { now: number; usual: number; typicalGone: string[]; level?: number };
   aboveLevel: string[];
   style: Array<{ id: StyleMarkerId; evidence: string[] }>;
   fragment: {

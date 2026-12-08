@@ -86,6 +86,9 @@ export function PossibleAiCard({
   const high = d.groups.length >= 3;
   // A very clean report is a card by itself: "1 of 3" would read as a weak signal, it is not.
   const cleanAlone = d.trigger === 'clean' && d.groups.length < 2;
+  // His reports have always been this clean: the card asks for one look in class, and
+  // "false alarm" on it switches the check off for this student.
+  const cleanProfile = d.trigger === 'clean-profile';
   const words = d.aboveLevel.slice(0, 5);
   const shifts = d.style.slice(0, 2);
   const label = (prefix: 'marker' | 'cat', id: string): string => {
@@ -109,7 +112,11 @@ export function PossibleAiCard({
           className={high ? 'ad-ai-score ad-ai-score-high' : 'ad-ai-score'}
           title={high ? t('highAttention') : undefined}
         >
-          {cleanAlone ? t('cleanText') : t('score', { n: d.groups.length })}
+          {cleanProfile
+            ? t('cleanProfile')
+            : cleanAlone
+              ? t('cleanText')
+              : t('score', { n: d.groups.length })}
         </span>
         {open ? null : <Badge tone={stateTone(f.status)}>{flagStatusLabel(f.status)}</Badge>}
         {open ? (
@@ -150,6 +157,9 @@ export function PossibleAiCard({
                 {d.basis === 'profile'
                   ? t('usually', { n: num(d.errors.usual), reports: d.profileReports })
                   : t('usuallyLevel', { n: num(d.errors.usual) })}
+                {cleanProfile && d.errors.level !== undefined
+                  ? ` · ${t('usuallyLevel', { n: num(d.errors.level) })}`
+                  : ''}
               </small>
             </span>
             {d.errors.typicalGone.length > 0 ? (
@@ -199,7 +209,7 @@ export function PossibleAiCard({
         <div className="ad-ai-ask">
           <strong>{t('askTitle')}</strong>
           {ask ? `${t('askWords', { words: ask })} ` : ''}
-          {t('askRetell')}
+          {cleanProfile ? t('askWrite') : t('askRetell')}
         </div>
 
         <InputLine input={f.input} />
