@@ -84,6 +84,8 @@ export function PossibleAiCard({
   const stateTone = (s: FlagStatus): 'bad' | 'good' | 'neutral' =>
     s === 'CONFIRMED' ? 'bad' : s === 'DISMISSED' ? 'neutral' : 'good';
   const high = d.groups.length >= 3;
+  // A very clean report is a card by itself: "1 of 3" would read as a weak signal, it is not.
+  const cleanAlone = d.trigger === 'clean' && d.groups.length < 2;
   const words = d.aboveLevel.slice(0, 5);
   const shifts = d.style.slice(0, 2);
   const label = (prefix: 'marker' | 'cat', id: string): string => {
@@ -107,7 +109,7 @@ export function PossibleAiCard({
           className={high ? 'ad-ai-score ad-ai-score-high' : 'ad-ai-score'}
           title={high ? t('highAttention') : undefined}
         >
-          {t('score', { n: d.groups.length })}
+          {cleanAlone ? t('cleanText') : t('score', { n: d.groups.length })}
         </span>
         {open ? null : <Badge tone={stateTone(f.status)}>{flagStatusLabel(f.status)}</Badge>}
         {open ? (
@@ -179,7 +181,11 @@ export function PossibleAiCard({
         {d.fragment ? (
           <>
             <Fragment fragment={d.fragment} />
-            <div className="ad-ai-legend">
+            <div
+              className="ad-ai-legend"
+              // Nothing is highlighted in a clean-text card: no legend to explain.
+              style={d.fragment.marks.length === 0 ? { display: 'none' } : undefined}
+            >
               <span>
                 <mark className="ad-mark-level">word</mark> {t('legendLevel')}
               </span>

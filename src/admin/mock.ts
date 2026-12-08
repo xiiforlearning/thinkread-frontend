@@ -747,6 +747,36 @@ const FLAGS: F[] = [
     id: uid(),
     kind: 'POSSIBLE_AI',
     status: 'NEW',
+    student: byName('Акмаль Хадиев'),
+    reportIndex: 0,
+    daysAgo: 1,
+    reason:
+      'Текст почти без ошибок, хотя обычно ошибок заметно больше, пропали его типичные ошибки.',
+    weight: 14.6,
+    details: {
+      possibleAi: {
+        trigger: 'clean',
+        groups: ['A'],
+        weight: 14.6,
+        basis: 'profile',
+        profileReports: 5,
+        errors: { now: 0, usual: 6.2, typicalGone: ['ARTICLE', 'PREPOSITION'] },
+        aboveLevel: [],
+        style: [],
+        fragment: {
+          text: 'The hosts explain why people forget their dreams. They say that the brain does not store them because it is busy with other work at night.',
+          marks: [],
+        },
+        ask: [],
+        errorQuotes: [],
+      },
+      metrics: { words: 118, errorsPer100: 0, advanced: 0 },
+    },
+  },
+  {
+    id: uid(),
+    kind: 'POSSIBLE_AI',
+    status: 'NEW',
     student: byName('Жасур Назаров'),
     reportIndex: 0,
     daysAgo: 1,
@@ -838,6 +868,7 @@ const FLAGS: F[] = [
     weight: 21.1,
     details: {
       possibleAi: {
+        trigger: 'groups',
         groups: ['A', 'C'],
         weight: 21.1,
         basis: 'profile',
@@ -994,6 +1025,7 @@ const SETTINGS: Setting[] = [
   { key: 'ai.possibleAi.errors.minDrop', def: 3 },
   { key: 'ai.possibleAi.aboveLevelWords', def: 3 },
   { key: 'ai.possibleAi.style.minMarkers', def: 2 },
+  { key: 'ai.possibleAi.clean.maxErrors', def: 1 },
   { key: 'ai.dailyTokenLimitPerStudent', def: 40_000 },
 ];
 
@@ -1003,6 +1035,8 @@ export class MockAdminApi implements AdminApi {
   private archived = new Set<string>();
   /** Demo: words without a lexicon entry; the catch-up «fetches» them. */
   private lexiconGaps = 16;
+  /** Demo: reports not measured for the Possible AI profile; the backfill «measures» them. */
+  private unmeasured = 412;
   private flagStatus = new Map<string, FlagStatus>(FLAGS.map((f) => [f.id, f.status]));
   private levels = new Map<number, GroupLevel>(GROUPS.map((x) => [x.chatId, x.level]));
   /** D12: the owner's names for groups. */
@@ -2207,6 +2241,16 @@ export class MockAdminApi implements AdminApi {
       this.assertOwner();
       const queued = this.lexiconGaps;
       setTimeout(() => (this.lexiconGaps = 0), 3000);
+      return { queued };
+    },
+    unmeasuredReports: async () => {
+      this.assertOwner();
+      return { reports: this.unmeasured };
+    },
+    remeasureReports: async () => {
+      this.assertOwner();
+      const queued = Math.min(this.unmeasured, 300);
+      setTimeout(() => (this.unmeasured -= queued), 3000);
       return { queued };
     },
   };

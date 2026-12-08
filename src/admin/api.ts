@@ -140,6 +140,8 @@ export type StyleMarkerId =
 /** ТЗ v3 §3.6: everything the Possible AI card shows; counted by code on the server. */
 export interface PossibleAiDetails {
   groups: Array<'A' | 'B' | 'C'>;
+  /** `groups` = two groups of three; `clean` = a very clean report alone. */
+  trigger?: 'groups' | 'clean';
   weight: number;
   basis: 'profile' | 'level';
   profileReports: number;
@@ -579,6 +581,10 @@ export interface AdminApi {
     lexiconGaps(): Promise<{ lemmas: number }>;
     /** Owner: enrich those words in the background; poll lexiconGaps() for progress. */
     enrichMissing(): Promise<{ queued: number }>;
+    /** Owner: reports not measured for the Possible AI profile yet. */
+    unmeasuredReports(): Promise<{ reports: number }>;
+    /** Owner: measure them in the background (up to 300 a run); poll unmeasuredReports(). */
+    remeasureReports(): Promise<{ queued: number }>;
   };
 }
 
@@ -746,5 +752,7 @@ export class HttpAdminApi implements AdminApi {
     runWeeklySummary: () => this.call('POST', '/admin/weekly-summary/run'),
     lexiconGaps: () => this.call('GET', '/admin/words/lexicon-gaps'),
     enrichMissing: () => this.call('POST', '/admin/words/enrich-missing'),
+    unmeasuredReports: () => this.call('GET', '/admin/reports/unmeasured'),
+    remeasureReports: () => this.call('POST', '/admin/reports/remeasure'),
   };
 }

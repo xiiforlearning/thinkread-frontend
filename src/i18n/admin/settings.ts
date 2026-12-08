@@ -38,9 +38,18 @@ export const settingsDict = defineDict({
     tiredDays: '«Устал» действует, дней',
     spotCheckProbability: 'Точечные проверки, доля отчётов',
     possibleAi: 'Флаг Possible AI',
-    possibleAiMeta: 'карточка при сигналах двух групп из трёх',
+    possibleAiMeta: 'карточка: две группы признаков из трёх или очень чистый текст',
     aiWeeklyLimit: 'Карточек в неделю, не больше',
+    aiCleanMax: 'Чистый отчёт: ошибок на 100 слов, не больше',
     aiMinDrop: 'Ошибки: меньше обычного на, на 100 слов',
+    measureLeft: 'Отчётов без замера: {n}',
+    measureAllDone: 'Все отчёты измерены.',
+    measureRun: 'Измерить',
+    measureStarted:
+      'Запущено: {n} отчётов. Одно обращение к модели на отчёт, обновите счётчик через пару минут.',
+    measureRunning: 'Замер уже идёт, обновите счётчик через пару минут.',
+    measureNote:
+      'Студент сравнивается со своими прошлыми отчётами только после их замера. За один запуск измеряется до 300 отчётов, карточки по старым отчётам не создаются.',
     aiAboveLevelWords: 'Лексика: новых слов выше уровня',
     aiMinMarkers: 'Стиль: отклонений от обычного',
     possibleAiNote:
@@ -145,9 +154,18 @@ export const settingsDict = defineDict({
     tiredDays: '“Tired” lasts, days',
     spotCheckProbability: 'Spot checks, share of reports',
     possibleAi: 'Possible AI flag',
-    possibleAiMeta: 'a card needs signals from two groups of three',
+    possibleAiMeta: 'a card: two groups of signs of three, or a very clean text',
     aiWeeklyLimit: 'Cards a week, at most',
+    aiCleanMax: 'Clean report: errors per 100 words, at most',
     aiMinDrop: 'Errors: fewer than usual by, per 100 words',
+    measureLeft: 'Reports not measured yet: {n}',
+    measureAllDone: 'Every report is measured.',
+    measureRun: 'Measure',
+    measureStarted:
+      'Started: {n} reports. One model call per report; recount in a couple of minutes.',
+    measureRunning: 'A run is already going; recount in a couple of minutes.',
+    measureNote:
+      'A student is compared with his earlier reports only once they are measured. One run measures up to 300 reports; no cards are raised for old reports.',
     aiAboveLevelWords: 'Vocabulary: new words above the level',
     aiMinMarkers: 'Style: shifts from the usual',
     possibleAiNote:

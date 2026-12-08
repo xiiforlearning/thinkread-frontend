@@ -231,17 +231,19 @@ export function SettingsScreen() {
             className="ad-form"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
               gap: 12,
               alignItems: 'end',
             }}
           >
             {field('ai.possibleAi.weeklyLimit', t('aiWeeklyLimit'))}
+            {field('ai.possibleAi.clean.maxErrors', t('aiCleanMax'), { step: '0.5' })}
             {field('ai.possibleAi.errors.minDrop', t('aiMinDrop'), { step: '0.5' })}
             {field('ai.possibleAi.aboveLevelWords', t('aiAboveLevelWords'))}
             {field('ai.possibleAi.style.minMarkers', t('aiMinMarkers'))}
           </div>
           <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{t('possibleAiNote')}</span>
+          <MeasureRow />
         </Card>
 
         <div className="ad-grid ad-grid-2">
@@ -391,6 +393,61 @@ function OpsCard() {
       ) : null}
       <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{t('mailingsNote')}</span>
     </Card>
+  );
+}
+
+/**
+ * Reports not measured for the Possible AI profile yet (everything handed in before the flag
+ * was switched on) and the backfill for them: a student is compared with his own reports only
+ * once they are measured. No cards are raised for old reports.
+ */
+function MeasureRow() {
+  const t = useT(settingsDict);
+  const api = useAdminApi();
+  const qc = useQueryClient();
+  const left = useQuery({ queryKey: ['unmeasured'], queryFn: () => api.ops.unmeasuredReports() });
+  const [note, setNote] = useState<string | null>(null);
+  const run = useMutation({
+    mutationFn: () => api.ops.remeasureReports(),
+    onSuccess: (r) => {
+      setNote(r.queued > 0 ? t('measureStarted', { n: r.queued }) : t('measureRunning'));
+      // One model call per report: check back after a while.
+      setTimeout(() => void qc.invalidateQueries({ queryKey: ['unmeasured'] }), 20_000);
+    },
+    onError: (e) => setNote(errorText(e)),
+  });
+  const n = left.data?.reports;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 13 }}>
+          {left.isLoading
+            ? t('lexiconCounting')
+            : n === 0
+              ? t('measureAllDone')
+              : t('measureLeft', { n: n ?? 0 })}
+        </span>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon="refresh"
+          disabled={!n || run.isPending}
+          loading={run.isPending}
+          onClick={() => run.mutate()}
+        >
+          {t('measureRun')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={left.isFetching}
+          onClick={() => void left.refetch()}
+        >
+          {t('lexiconRecount')}
+        </Button>
+      </div>
+      <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{note ?? t('measureNote')}</span>
+    </div>
   );
 }
 
