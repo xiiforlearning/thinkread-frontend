@@ -14,5 +14,14 @@ module.exports = {
   rules: {
     '@typescript-eslint/no-explicit-any': 'error',
     '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    // Telegram on an older iPhone runs an older Safari; below 16.4 a lookbehind is a syntax
+    // error that stops the whole bundle. (The build target only defers it to run time.)
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]',
+        message: 'No regex lookbehind: Safari below 16.4 cannot parse it and the app does not start.',
+      },
+    ],
   },
 };

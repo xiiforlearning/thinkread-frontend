@@ -499,8 +499,10 @@ export class MockApi implements Api {
       if (!word || seen.has(lemma(word))) continue;
       seen.add(lemma(word));
       const own = rest.join(' ').trim() || null;
+      // No lookbehind here: Safari below 16.4 cannot even parse one.
       const sentence = text
-        .split(/(?<=[.!?])\s+|\n/)
+        .replace(/([.!?])\s+/g, '$1\n')
+        .split('\n')
         .find((s) => new RegExp(`\\b${word}\\w{0,3}\\b`, 'i').test(s) && !/[—–-]/.test(s));
       out.push({
         word,

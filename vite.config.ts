@@ -13,7 +13,10 @@ export default defineConfig({
   base: './',
   server: { port: 5173, host: true },
   build: {
-    target: 'es2022',
+    // Telegram's in-app browser on an older iPhone is an older Safari. Syntax it cannot parse
+    // stops the whole bundle from loading, so the build is lowered for it: a regex lookbehind
+    // in the demo data kept the Mini App from starting on iOS below 16.4.
+    target: ['es2020', 'safari14'],
     sourcemap: false,
     // Two pages: the student's Mini App (index.html) and the owner's dashboard (admin.html).
     rollupOptions: { input: { app: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'admin.html') } },
